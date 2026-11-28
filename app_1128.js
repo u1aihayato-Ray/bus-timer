@@ -18,24 +18,8 @@ const favoriteRoutes = [
 // 臨港バスナビからHTMLを取得してパース
 // =====================
 async function fetchStopBusInfo(fromStop, toStop, targetRoutes) {
-    // 検索URLの組み立て
-    const params = new URLSearchParams({
-        tabName: "searchTab",
-        from: fromStop,
-        fromType: "1",
-        to: toStop,
-        toType: "1",
-        locale: "ja",
-        bsid: "1"
-    });
-
-    const url = `https://rinkobus.bus-navigation.jp/wgsys/wgp/bus.htm?${params.toString()}`;
-
-    // credentials: "include" でセッションCookieを維持
-    const response = await fetch(url, {
-        method: "GET",
-        credentials: "include"
-    });
+    // ローカルにキャッシュされたデータを使用
+    const response = await fetch("bus-data.html");
 
     if (!response.ok) {
         throw new Error(`HTTPエラー: ${response.status}`);
