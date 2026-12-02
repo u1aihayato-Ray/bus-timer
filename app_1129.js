@@ -1,4 +1,4 @@
-const API_URL = "https://bus-api-avon.onrender.com/api/bus";
+const API_URL = "https://bus-api-avon-4dwp.onrender.com/api/bus";
 const REFRESH_INTERVAL_MS = 30_000;
 
 const container = document.getElementById("busContainer");
