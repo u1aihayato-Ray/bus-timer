@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>🚌 バスあと何分</title>
+
+    <!-- PWA設定 -->
+    <link rel="manifest" href="manifest.json">
+
+    <meta name="theme-color" content="#1565c0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <header>
+
+        <h1>🚌 バスあと何分</h1>
+
+        <button id="refreshBtn">
+            更新
+        </button>
+
+        <div style="margin:10px 0;">
+            ーーーーーーーーーーーーー
+        </div>
+
+    </header>
+
+    <div id="busContainer"></div>
+
+    <!-- メイン処理 -->
+    <script src="app_1129.js"></script>
+
+    <!-- PWA Service Worker -->
+    <script>
+        if ("serviceWorker" in navigator) {
+
+            window.addEventListener("load", () => {
+
+                navigator.serviceWorker.register("./service-worker.js")
+                    .then((registration) => {
+
+                        console.log(
+                            "Service Worker登録成功:",
+                            registration.scope
+                        );
+
+                    })
+                    .catch((error) => {
+
+                        console.error(
+                            "Service Worker登録失敗:",
+                            error
+                        );
+
+                    });
+
+            });
+
+        }
+    </script>
+
+</body>
+
+</html>
