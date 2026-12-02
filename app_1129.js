@@ -31,18 +31,22 @@ function renderJourney(journey) {
         return card;
     }
 
-    journey.buses.forEach(bus => {
+    const nextBuses = journey.buses
+        .slice()
+        .sort((a, b) => a.wait_minutes - b.wait_minutes)
+        .slice(0, 2);
+
+    nextBuses.forEach(bus => {
         const row = document.createElement("article");
         row.className = "route";
-
-        const route = document.createElement("strong");
-        route.textContent = `${bus.route} → ${bus.destination}`;
-        row.appendChild(route);
+        const isUrgent = Number.isFinite(bus.wait_seconds)
+            ? bus.wait_seconds < 10 * 60
+            : bus.wait_minutes < 10;
 
         row.appendChild(
             createTextElement(
                 "div",
-                "time",
+                isUrgent ? "time urgent" : "time",
                 `あと ${bus.wait_minutes} 分`
             )
         );

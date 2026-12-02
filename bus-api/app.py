@@ -118,7 +118,7 @@ def fetch_journey(from_stop, to_stop):
         if departure_datetime < now - timedelta(minutes=1):
             departure_datetime += timedelta(days=1)
         wait_seconds = int((departure_datetime - now).total_seconds())
-        if not 0 <= wait_seconds <= 3600:
+        if wait_seconds < 0:
             continue
 
         destination_match = re.search(r"([^\s]+)\s+行き", text)
@@ -150,6 +150,7 @@ def fetch_journey(from_stop, to_stop):
                 "predicted_arrival": (
                     predicted_arrivals[0] if predicted_arrivals else None
                 ),
+                "wait_seconds": wait_seconds,
                 "wait_minutes": round(wait_seconds / 60),
                 "delay_minutes": round(delay_minutes),
                 "realtime": bool(predicted_departures),
