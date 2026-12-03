@@ -36,8 +36,13 @@ h1{
     font-size: 1.15rem;
 }
 
-.time{
-    font-size: 1.4rem;
+.time.wait-time{
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.time.delay-time{
+    font-size: 1.0rem;
     font-weight: bold;
 }
 
@@ -48,7 +53,7 @@ h1{
     gap: 8px;
 }
 
-.time.urgent{
+.time.wait-time.urgent{
     color: #d32f2f;
 }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "bus-cache-v6";
+const CACHE_NAME = "bus-cache-v7";
 
 const urlsToCache = [
     "./",

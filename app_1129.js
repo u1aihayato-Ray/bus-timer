@@ -50,19 +50,23 @@ function renderJourney(journey) {
         timeRow.appendChild(
             createTextElement(
                 "span",
-                isUrgent ? "time urgent" : "time",
+                isUrgent ? "time wait-time urgent" : "time wait-time",
                 `あと ${bus.wait_minutes} 分`
             )
         );
         if (bus.realtime && bus.delay_minutes > 0) {
             timeRow.appendChild(
-                createTextElement("span", "time", `（約${bus.delay_minutes}分遅れ）`)
+                createTextElement(
+                    "span",
+                    "time delay-time",
+                    `（約${bus.delay_minutes}分遅れ）`
+                )
             );
         } else if (bus.realtime && bus.delay_minutes < 0) {
             timeRow.appendChild(
                 createTextElement(
                     "span",
-                    "time",
+                    "time delay-time",
                     `（約${Math.abs(bus.delay_minutes)}分早着）`
                 )
             );
