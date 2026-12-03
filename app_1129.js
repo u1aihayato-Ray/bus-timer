@@ -1,8 +1,10 @@
 const API_URL = "https://bus-api-avon-4dwp.onrender.com/api/bus";
 const REFRESH_INTERVAL_MS = 30_000;
+const LOCAL_DATA_KEY = "bus-timer-last-response-v1";
 
 const container = document.getElementById("busContainer");
 const refreshButton = document.getElementById("refreshBtn");
+let isFetching = false;
 
 function createTextElement(tagName, className, text) {
     const element = document.createElement(tagName);
@@ -43,13 +45,29 @@ function renderJourney(journey) {
             ? bus.wait_seconds < 10 * 60
             : bus.wait_minutes < 10;
 
-        row.appendChild(
+        const timeRow = document.createElement("div");
+        timeRow.className = "time-row";
+        timeRow.appendChild(
             createTextElement(
-                "div",
+                "span",
                 isUrgent ? "time urgent" : "time",
                 `あと ${bus.wait_minutes} 分`
             )
         );
+        if (bus.realtime && bus.delay_minutes > 0) {
+            timeRow.appendChild(
+                createTextElement("span", "time", `（約${bus.delay_minutes}分遅れ）`)
+            );
+        } else if (bus.realtime && bus.delay_minutes < 0) {
+            timeRow.appendChild(
+                createTextElement(
+                    "span",
+                    "time",
+                    `（約${Math.abs(bus.delay_minutes)}分早着）`
+                )
+            );
+        }
+        row.appendChild(timeRow);
         row.appendChild(
             createTextElement(
                 "div",
@@ -72,19 +90,7 @@ function renderJourney(journey) {
         }
 
         if (!bus.realtime) {
-            row.appendChild(
-                createTextElement("small", "", "リアルタイム予測なし")
-            );
-        } else if (bus.delay_minutes !== 0) {
-            row.appendChild(
-                createTextElement(
-                    "small",
-                    "",
-                    bus.delay_minutes > 0
-                        ? `約${bus.delay_minutes}分遅れ`
-                        : `約${Math.abs(bus.delay_minutes)}分早着`
-                )
-            );
+            row.appendChild(createTextElement("small", "", "リアルタイム予測なし"));
         }
 
         card.appendChild(row);
@@ -93,11 +99,64 @@ function renderJourney(journey) {
     return card;
 }
 
-async function renderBusInfo() {
-    refreshButton.disabled = true;
-    container.replaceChildren(
-        createTextElement("p", "", "臨港バス公式情報を取得中...")
+function renderBusData(data, statusText = "") {
+    container.replaceChildren();
+    data.journeys.forEach((journey, index) => {
+        if (index > 0) {
+            container.appendChild(
+                createTextElement(
+                    "div",
+                    "journey-separator",
+                    "ーーーーーーーーーーーーー"
+                )
+            );
+        }
+        container.appendChild(renderJourney(journey));
+    });
+    container.appendChild(
+        createTextElement(
+            "small",
+            "updated-at",
+            `公式情報の取得: ${new Date(data.updated_at).toLocaleTimeString("ja-JP")}`
+        )
     );
+    if (statusText) {
+        container.appendChild(createTextElement("small", "load-status", statusText));
+    }
+}
+
+function showSavedBusData() {
+    try {
+        const saved = localStorage.getItem(LOCAL_DATA_KEY);
+        if (!saved) {
+            return false;
+        }
+
+        const data = JSON.parse(saved);
+        if (!data || !Array.isArray(data.journeys) || !data.updated_at) {
+            throw new Error("保存されたバス情報の形式が不正です");
+        }
+        renderBusData(data, "保存済み情報を表示中・最新情報を確認しています");
+        return true;
+    } catch (error) {
+        console.warn("保存済みバス情報を読み込めません:", error);
+        localStorage.removeItem(LOCAL_DATA_KEY);
+        return false;
+    }
+}
+
+async function renderBusInfo() {
+    if (isFetching) {
+        return;
+    }
+    isFetching = true;
+    refreshButton.disabled = true;
+    const hasDisplayedData = container.querySelector(".stop-card") !== null;
+    if (!hasDisplayedData) {
+        container.replaceChildren(
+            createTextElement("p", "", "臨港バス公式情報を取得中...")
+        );
+    }
 
     try {
         const response = await fetch(API_URL, { cache: "no-store" });
@@ -106,31 +165,38 @@ async function renderBusInfo() {
         }
 
         const data = await response.json();
-        container.replaceChildren();
-        data.journeys.forEach(journey => {
-            container.appendChild(renderJourney(journey));
-        });
-        container.appendChild(
-            createTextElement(
-                "small",
-                "updated-at",
-                `公式情報の取得: ${new Date(data.updated_at).toLocaleTimeString("ja-JP")}`
-            )
-        );
+        renderBusData(data);
+        try {
+            localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(data));
+        } catch (error) {
+            console.warn("バス情報を端末に保存できません:", error);
+        }
     } catch (error) {
         console.error("バス情報の取得に失敗しました:", error);
-        container.replaceChildren(
-            createTextElement(
-                "p",
-                "error",
-                `情報を取得できませんでした。${error.message}`
-            )
-        );
+        if (hasDisplayedData) {
+            container.appendChild(
+                createTextElement(
+                    "small",
+                    "error",
+                    `最新情報を取得できませんでした: ${error.message}`
+                )
+            );
+        } else {
+            container.replaceChildren(
+                createTextElement(
+                    "p",
+                    "error",
+                    `情報を取得できませんでした。${error.message}`
+                )
+            );
+        }
     } finally {
+        isFetching = false;
         refreshButton.disabled = false;
     }
 }
 
 refreshButton.addEventListener("click", renderBusInfo);
+showSavedBusData();
 renderBusInfo();
 window.setInterval(renderBusInfo, REFRESH_INTERVAL_MS);
